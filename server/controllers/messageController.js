@@ -8,10 +8,12 @@ const openai = new OpenAI({
   baseURL: "https://openrouter.ai/api/v1",
 });
 
+
 export const textMessageController = async (req, res) => {
   try {
     const userId = req.user._id;
 
+    // Check available credits
     if (req.user.credits < 1) {
       return res.json({
         success: false,
@@ -21,51 +23,106 @@ export const textMessageController = async (req, res) => {
 
     const { chatId, prompt } = req.body;
 
-    const chat = await Chat.findOne({ userId, _id: chatId });
-
-    if (!chat) {
-      return res.json({ success: false, message: "Chat not found" });
+    // Validate prompt
+    if (!prompt || !prompt.trim()) {
+      return res.json({
+        success: false,
+        message: "Please enter a message",
+      });
     }
 
-    // Save user message
-    chat.messages.push({
-      role: "user",
-      content: prompt,
-      timestamp: Date.now(),
-      isImage: false,
+    // Find user's conversation
+    const chat = await Chat.findOne({
+      userId,
+      _id: chatId,
     });
 
-    // 🔥 OpenRouter API call
+    if (!chat) {
+      return res.json({
+        success: false,
+        message: "Chat not found",
+      });
+    }
+
+    // Get previous text conversation history
+    // Exclude generated images from AI conversation context
+    const conversationHistory = chat.messages
+      .filter(
+        (message) =>
+          !message.isImage &&
+          ["user", "assistant"].includes(message.role) &&
+          typeof message.content === "string" &&
+          message.content.trim()
+      )
+      .slice(-50)
+      .map((message) => ({
+        role: message.role,
+        content: message.content,
+      }));
+
+    // Add current prompt to API conversation
+    const apiMessages = [
+      ...conversationHistory,
+      {
+        role: "user",
+        content: prompt.trim(),
+      },
+    ];
+
+    // OpenRouter API call
     const completion = await openai.chat.completions.create({
-      model: "openai/gpt-3.5-turbo",
-      messages: [{ role: "user", content: prompt }],
+      model: process.env.OPENROUTER_MODEL,
+      messages: apiMessages,
     });
 
-    const replyText = completion.choices[0].message.content;
+    const replyText = completion.choices?.[0]?.message?.content;
 
-    const reply = {
-      role: "assistant",
-      content: replyText,
+    if (typeof replyText !== "string" || !replyText.trim()) {
+      throw new Error("AI returned an empty response. Please try again.");
+    }
+
+    // Prepare messages
+    const userMessage = {
+      role: "user",
+      content: prompt.trim(),
       timestamp: Date.now(),
       isImage: false,
     };
 
-    // Save reply
+    const reply = {
+      role: "assistant",
+      content: replyText.trim(),
+      timestamp: Date.now(),
+      isImage: false,
+    };
+
+    // Save both messages in MongoDB
+    chat.messages.push(userMessage);
     chat.messages.push(reply);
+
     await chat.save();
 
+    // Deduct one credit after successful response
     await User.updateOne(
       { _id: userId },
       { $inc: { credits: -1 } }
     );
 
-    res.json({ success: true, reply });
+    return res.json({
+      success: true,
+      reply,
+    });
 
   } catch (error) {
-    console.log(error);
-    res.json({ success: false, message: error.message });
+    console.error("Text Generation Error:", error);
+
+    return res.json({
+      success: false,
+      message: error.message || "Text generation failed",
+    });
   }
 };
+
 
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
