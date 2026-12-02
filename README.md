@@ -7,15 +7,13 @@ The application is built with React and Vite on the frontend, Node.js and Expres
 ---
 ## 🌐 Live Demo
 
-**Try QuickGPT:** [Open the Live Application](https://your-live-demo-url.com)
+**Try QuickGPT:** [Open the Live Application](https://quick-gpt-lyart-eight.vercel.app/)
 
-> Replace the placeholder above with the deployed frontend URL before publishing this README.
 
 **Repository:** [QuickGPT on GitHub](https://github.com/vishalrathor001/QuickGPT)
 ---
 ## 📸 UI Screenshots
 
-Add the latest screenshots of the deployed application to `docs/screenshots/` and use the filenames below. The current project ZIP does not include these screenshot files, so the image links will display after the files are added.
 ### Home Page
 
 ![QuickGPT Home Page](client/src/assets/home.png)
@@ -177,7 +175,7 @@ Newly registered users receive **20 credits**.
 
 Payments are initiated through Stripe Checkout. The backend creates a pending transaction before redirecting the user to Stripe. Payment events are received through the Stripe webhook endpoint.
 
-> Credit prices and plan details are defined in the backend credit controller. Keep this table synchronized if those values change.
+
 ---
 ## 📁 Project Structure
 
@@ -251,7 +249,7 @@ QuickGPT/
 └── README.md
 ```
 
-> `docs/screenshots/` is the documentation folder referenced by this README. Create it and add the six screenshot files listed above; it was not present in the supplied project ZIP.
+
 ### Folder Responsibilities
 
 | Directory | Responsibility |
@@ -260,7 +258,7 @@ QuickGPT/
 | `client/src/components/` | Reusable chat and navigation components |
 | `client/src/context/` | Shared application state and API helpers |
 | `client/src/pages/` | Main application pages |
-| `docs/screenshots/` | README screenshots and project documentation images |
+| `client/src/assets/` | README screenshots and project documentation images |
 | `server/` | Express application and backend configuration |
 | `server/configs/` | Database and ImageKit configuration |
 | `server/controllers/` | Request handling and application logic |
